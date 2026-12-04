@@ -1024,7 +1024,7 @@ extensions:
   novolis.technical:
     language: C#
     language_version: 13
-    target_framework: net10.0
+    target_framework: net11.0
 ```
 
 ---
@@ -2077,7 +2077,7 @@ extensions:
   novolis.technical:
     language: C#
     language_version: 13
-    target_framework: net10.0
+    target_framework: net11.0
 ```
 
 ---

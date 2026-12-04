@@ -14,7 +14,7 @@ Isolated adapter for the pre-NMP layout (`content/series`, `content/books`, lowe
 dotnet add package Novolis.Manuscript.LegacyBooks
 ```
 
-**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) (`net10.0`). Depends on `Novolis.Manuscript.Protocol`.
+**Prerequisites:** [.NET 11 SDK](https://dotnet.microsoft.com/download) (`net11.0`). Depends on `Novolis.Manuscript.Protocol`.
 
 ## Mapping notes
 
