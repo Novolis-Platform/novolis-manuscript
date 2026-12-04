@@ -30,4 +30,15 @@ var catalog = snapshot.Catalog;
 var diagnostics = snapshot.Diagnostics;
 ```
 
+For an unsaved chapter, `ChapterSourceValidation.Validate(string source)` returns an
+`IReadOnlyList<string>` of editor-ready diagnostics with one-based source lines. It
+checks the case-sensitive top-level NMP/1 YAML keys and case-insensitive `> [!name]`
+info-box names. Unknown names are reported with the supported choices. Tag values,
+nested `extensions` data, and plain `>` datelines are not vocabulary-checked.
+
+The two vocabularies differ: `location` is a protocol key; `[!loc]` is a legacy
+callout alias. `[!storyline]`, `[!editors-notes]`, and Markdown alerts such as
+`[!WARNING]` are also recognized. This check does not change rendering or prevent
+compatibility readers from preserving custom fields.
+
 Legacy `content/series` / `content/books` layouts belong in `Novolis.Manuscript.LegacyBooks`, not this package.
