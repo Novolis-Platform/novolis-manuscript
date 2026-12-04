@@ -77,7 +77,13 @@ public sealed class ManuscriptRemainingCoverageTests
             await Assert.That(cycle.References.Any(r => r.Id == "references")).IsTrue();
 
             await Assert.That(ChapterOrder.GetFilenameSortKey("00-frontmatter.md")).IsEqualTo(-1);
+            await Assert.That(ChapterOrder.GetFilenameSortKey("frontmatter.md")).IsEqualTo(-1);
+            await Assert.That(ChapterOrder.GetFilenameSortKey("02.md")).IsEqualTo(2);
             await Assert.That(ChapterOrder.GetFilenameSortKey("1.5-interlude.md")).IsEqualTo(1.5);
+            var numbered = new[] { "10.md", "2.md", "1-opening.md" }
+                .Select(p => new ChapterInfo(p, p, ChapterKind.Chapter, double.PositiveInfinity, p)).ToArray();
+            await Assert.That(string.Join(",", ChapterOrder.SortChapters(numbered, orderFromHeading: false).Select(c => c.FilePath)))
+                .IsEqualTo("1-opening.md,2.md,10.md");
             await Assert.That(double.IsPositiveInfinity(ChapterOrder.GetFilenameSortKey("prologue.md"))).IsTrue();
 
             var tmp = Path.Combine(root, "sort-key.md");

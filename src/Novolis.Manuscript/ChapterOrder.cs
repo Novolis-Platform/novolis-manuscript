@@ -15,17 +15,17 @@ public static class ChapterOrder
     static readonly Regex HeadingTitleOnly = new(@"^\s*#\s*Chapter\s+\d+(?:\.\d+)?\s*-\s*(.+)\s*$", RegexOptions.Compiled);
     static readonly Regex HeadingGeneric = new(@"^\s*#\s+(.+)\s*$", RegexOptions.Compiled);
 
-    static readonly Regex FilenamePrefix = new(@"^(\d+(?:\.\d+)?)[-_]", RegexOptions.Compiled);
+    static readonly Regex FilenamePrefix = new(@"^(\d+(?:\.\d+)?)(?:[-_. ]|$)", RegexOptions.Compiled);
 
     /// <summary>Reads a numeric sort key from the filename prefix (NMP/1 ordering authority).</summary>
     public static double GetFilenameSortKey(string filePath)
     {
         var fileName = Path.GetFileName(filePath);
-        if (fileName.Equals("00-frontmatter.md", StringComparison.OrdinalIgnoreCase)
+        if (fileName.Equals("frontmatter.md", StringComparison.OrdinalIgnoreCase)
             || fileName.EndsWith("-frontmatter.md", StringComparison.OrdinalIgnoreCase))
             return -1;
 
-        var m = FilenamePrefix.Match(fileName);
+        var m = FilenamePrefix.Match(Path.GetFileNameWithoutExtension(fileName));
         if (m.Success)
             return double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
 
@@ -90,5 +90,5 @@ public static class ChapterOrder
     public static IReadOnlyList<ChapterInfo> SortChapters(IReadOnlyList<ChapterInfo> chapters, bool orderFromHeading) =>
         orderFromHeading
             ? chapters.OrderBy(c => c.Kind).ThenBy(c => c.SortKey).ThenBy(c => c.FilePath, StringComparer.OrdinalIgnoreCase).ToList()
-            : chapters.OrderBy(c => c.Kind).ThenBy(c => c.FilePath, StringComparer.OrdinalIgnoreCase).ToList();
+            : chapters.OrderBy(c => c.Kind).ThenBy(c => GetFilenameSortKey(c.FilePath)).ThenBy(c => c.FilePath, StringComparer.OrdinalIgnoreCase).ToList();
 }
