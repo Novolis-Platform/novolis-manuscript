@@ -109,7 +109,8 @@ public static class BookPdfWriter
         return Path.GetFullPath(pdfPath);
     }
 
-    /// <summary>Renders one chapter's print pages to PNG bytes. A reader name is the watermark.</summary>
+    /// <summary>Renders the chapter's print layout as one PNG per page, in reading order.
+    /// The default preview has no cover or reader watermark.</summary>
     public static IReadOnlyList<byte[]> RenderChapterPngs(
         string markdown,
         string title,
@@ -121,7 +122,8 @@ public static class BookPdfWriter
         return DocumentPdf.RenderPagePngs(document);
     }
 
-    /// <summary>Writes one chapter or packet PDF. A reader name is the watermark.</summary>
+    /// <summary>Writes a PDF using the same layout as <see cref="RenderChapterPngs"/>.
+    /// Supply the reader name to watermark a review copy.</summary>
     public static void WriteChapterPdf(
         string markdown,
         string title,

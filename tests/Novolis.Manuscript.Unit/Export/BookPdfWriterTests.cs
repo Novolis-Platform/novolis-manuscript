@@ -6,6 +6,27 @@ namespace Novolis.Manuscript.Unit;
 public sealed class BookPdfWriterTests
 {
     [Test]
+    public async Task Studio_can_preview_one_print_page_and_export_a_reader_copy()
+    {
+        const string chapter = "# Opening\n\nThe quay held the last light.";
+        var pages = BookPdfWriter.RenderChapterPngs(chapter, "Harbor");
+        await Assert.That(pages.Count).IsEqualTo(1);
+        await Assert.That(Convert.ToHexString(pages[0], 0, 8)).IsEqualTo("89504E470D0A1A0A");
+
+        var path = Path.Combine(Path.GetTempPath(), $"reader-copy-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            BookPdfWriter.WriteChapterPdf(chapter, "Harbor", path, readerWatermark: "Ada");
+            var pdf = await File.ReadAllBytesAsync(path);
+            await Assert.That(System.Text.Encoding.ASCII.GetString(pdf, 0, 5)).IsEqualTo("%PDF-");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     public async Task Write_combine_is_default_and_includes_contents_outline()
     {
         var root = CreateTwoChapterBook();
