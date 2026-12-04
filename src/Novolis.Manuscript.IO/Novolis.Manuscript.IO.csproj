@@ -10,6 +10,8 @@
     <LibraryReference Include="Novolis.IO.Git" />
     <LibraryReference Include="Novolis.IO.GitHub" />
     <LibraryReference Include="Novolis.IO.Recovery" />
+    <PackageReference Include="YamlDotNet" />
     <ProjectReference Include="..\Novolis.Manuscript\Novolis.Manuscript.csproj" />
+    <InternalsVisibleTo Include="Novolis.Manuscript.Unit" />
   </ItemGroup>
 </Project>
