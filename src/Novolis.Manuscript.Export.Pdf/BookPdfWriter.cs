@@ -1,3 +1,4 @@
+using Novolis.Documents.Layout;
 using Novolis.Documents.Skia;
 using Novolis.Markup.Markdown;
 using Novolis.Markup.Markdown.Documents;
@@ -31,6 +32,8 @@ public static class BookPdfWriter
 
         settings ??= ManuscriptPrintSettings.ResolveForDirectory(book.DirectoryPath);
         Directory.CreateDirectory(outputDirectory);
+        var targetId = book.Id;
+        const string targetKind = "book";
 
         var cover = new ManuscriptPagedDocumentBuilder.BookCoverMeta(
             book.Title,
@@ -47,13 +50,7 @@ public static class BookPdfWriter
         {
             combinedPath = Path.GetFullPath(Path.Combine(outputDirectory, stem + ".pdf"));
             var combined = CombineBodies(book.Chapters);
-            ManuscriptPagedDocumentBuilder.WriteDocument(
-                combined,
-                combinedPath,
-                cover,
-                settings,
-                includeToc: settings.IncludeToc,
-                includeCover: settings.IncludeCover);
+            WriteGuarded(combined, combinedPath, cover, settings, includeToc: settings.IncludeToc, includeCover: settings.IncludeCover, targetId, targetKind);
         }
 
         if (output is BookPdfOutput.Chapters or BookPdfOutput.Both)
@@ -66,13 +63,15 @@ public static class BookPdfWriter
                 var path = Path.GetFullPath(Path.Combine(chaptersDir, fileStem + ".pdf"));
                 var chapterCover = new ManuscriptPagedDocumentBuilder.BookCoverMeta(
                     chapter.Title, null, cover.Series, cover.Author, cover.Rights);
-                ManuscriptPagedDocumentBuilder.WriteDocument(
+                WriteGuarded(
                     chapter.Body,
                     path,
                     chapterCover,
                     settings,
                     includeToc: false,
-                    includeCover: false);
+                    includeCover: false,
+                    targetId,
+                    targetKind);
                 chapterPaths.Add(path);
             }
         }
@@ -86,7 +85,8 @@ public static class BookPdfWriter
         string title,
         string? subtitle,
         string pdfPath,
-        ManuscriptPrintSettings? settings = null)
+        ManuscriptPrintSettings? settings = null,
+        string? targetId = null)
     {
         ArgumentNullException.ThrowIfNull(chapters);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -96,13 +96,15 @@ public static class BookPdfWriter
 
         settings ??= new ManuscriptPrintSettings();
         var combined = CombineBodies(chapters);
-        ManuscriptPagedDocumentBuilder.WriteDocument(
+        WriteGuarded(
             combined,
             pdfPath,
             new ManuscriptPagedDocumentBuilder.BookCoverMeta(title, subtitle, null, null, null),
             settings,
             includeToc: settings.IncludeToc,
-            includeCover: settings.IncludeCover);
+            includeCover: settings.IncludeCover,
+            targetId ?? Path.GetFileNameWithoutExtension(pdfPath),
+            "reference");
         return Path.GetFullPath(pdfPath);
     }
 
@@ -113,5 +115,42 @@ public static class BookPdfWriter
         foreach (var chapter in chapters)
             combined.With(chapter.Body);
         return combined;
+    }
+
+    static void WriteGuarded(
+        IMarkdownDocument markdown,
+        string pdfPath,
+        ManuscriptPagedDocumentBuilder.BookCoverMeta cover,
+        ManuscriptPrintSettings settings,
+        bool includeToc,
+        bool includeCover,
+        string targetId,
+        string targetKind)
+    {
+        var syntax = markdown.Issues
+            .Select(issue => PrintDiagnostic.FromSyntax(issue, targetId, targetKind))
+            .ToList();
+        if (syntax.Count > 0)
+            throw new ManuscriptPrintException(syntax);
+
+        try
+        {
+            ManuscriptPagedDocumentBuilder.WriteDocument(
+                markdown,
+                pdfPath,
+                cover,
+                settings,
+                includeToc,
+                includeCover);
+        }
+        catch (LayoutFailures failures)
+        {
+            throw new ManuscriptPrintException(
+                failures.Failures.Select(f => PrintDiagnostic.FromLayout(f, targetId, targetKind)).ToArray());
+        }
+        catch (LayoutFailure failure)
+        {
+            throw new ManuscriptPrintException([PrintDiagnostic.FromLayout(failure, targetId, targetKind)]);
+        }
     }
 }

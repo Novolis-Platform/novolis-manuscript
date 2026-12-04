@@ -95,7 +95,7 @@ public static class ReferenceManualExporter
         var css = StylesheetLocator.Find(contentRoot);
         ManuscriptDocumentEmitters.WriteHtml(title, fullMd, htmlPath, css, showAllTags: false);
         ManuscriptDocumentEmitters.WritePlainText(fullMd, txtPath, showAllTags: false);
-        BookPdfWriter.WriteCombined(chapters, title, subtitle, pdfPath, settings);
+        BookPdfWriter.WriteCombined(chapters, title, subtitle, pdfPath, settings, targetId: fileStem);
 
         return new ReferencePrintPaths(
             Path.GetFullPath(mdPath),

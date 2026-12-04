@@ -192,30 +192,36 @@ public sealed class BookDocument
         var text = File.ReadAllText(filePath);
         if (text.StartsWith('\uFEFF'))
             text = text[1..];
-        var bodyMarkdown = StripFrontMatter(text);
-        var body = MarkdownDocument.Parse(bodyMarkdown);
+        var fullPath = Path.GetFullPath(filePath);
+        var (bodyMarkdown, lineOffset) = StripFrontMatter(text);
+        var body = MarkdownDocument.Parse(
+            bodyMarkdown,
+            new MarkdownParseContext(fullPath, lineOffset));
         var title = titleHint;
         if (string.IsNullOrWhiteSpace(title))
             title = FirstHeading(body) ?? slug;
-        return new ChapterDocument(order, slug, title, kind, Path.GetFullPath(filePath), body);
+        return new ChapterDocument(order, slug, title, kind, fullPath, body);
     }
 
-    static string StripFrontMatter(string text)
+    /// <summary>Strips YAML front matter and returns the body with a line offset into the original file.</summary>
+    internal static (string Body, int LineOffset) StripFrontMatter(string text)
     {
         var normalized = text.Replace("\r\n", "\n");
         if (!normalized.StartsWith("---\n", StringComparison.Ordinal))
-            return text;
+            return (text, 0);
 
         var end = normalized.IndexOf("\n---\n", 4, StringComparison.Ordinal);
         if (end < 0)
         {
             end = normalized.IndexOf("\n---", 4, StringComparison.Ordinal);
             if (end < 0 || end + 4 != normalized.Length)
-                return text;
-            return string.Empty;
+                return (text, 0);
+            var emptyPrefix = normalized[..end];
+            return (string.Empty, emptyPrefix.Count(static c => c == '\n') + 1);
         }
 
-        return normalized[(end + 5)..];
+        var prefix = normalized[..(end + 5)];
+        return (normalized[(end + 5)..], prefix.Count(static c => c == '\n'));
     }
 
     static string? FirstHeading(IMarkdownDocument document)

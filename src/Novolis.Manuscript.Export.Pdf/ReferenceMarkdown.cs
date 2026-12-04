@@ -34,7 +34,8 @@ static class ReferenceMarkdown
                 var text = File.ReadAllText(file);
                 if (text.StartsWith('\uFEFF'))
                     text = text[1..];
-                body.With(MarkdownDocument.Parse(text));
+                var fullPath = Path.GetFullPath(file);
+                body.With(MarkdownDocument.Parse(text, new MarkdownParseContext(fullPath)));
             }
 
             var slug = Path.GetFileNameWithoutExtension(file);
