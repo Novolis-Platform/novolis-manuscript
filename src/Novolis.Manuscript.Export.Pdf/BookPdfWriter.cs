@@ -1,3 +1,4 @@
+using Novolis.Documents;
 using Novolis.Documents.Layout;
 using Novolis.Documents.Skia;
 using Novolis.Markup.Markdown;
@@ -106,6 +107,67 @@ public static class BookPdfWriter
             targetId ?? Path.GetFileNameWithoutExtension(pdfPath),
             "reference");
         return Path.GetFullPath(pdfPath);
+    }
+
+    /// <summary>Renders one chapter's print pages to PNG bytes. A reader name is the watermark.</summary>
+    public static IReadOnlyList<byte[]> RenderChapterPngs(
+        string markdown,
+        string title,
+        ManuscriptPrintSettings? settings = null,
+        string? readerWatermark = null,
+        bool includeCover = false)
+    {
+        var document = BuildChapterDocument(markdown, title, settings, readerWatermark, includeCover);
+        return DocumentPdf.RenderPagePngs(document);
+    }
+
+    /// <summary>Writes one chapter or packet PDF. A reader name is the watermark.</summary>
+    public static void WriteChapterPdf(
+        string markdown,
+        string title,
+        string pdfPath,
+        ManuscriptPrintSettings? settings = null,
+        string? readerWatermark = null,
+        bool includeCover = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pdfPath);
+        var document = BuildChapterDocument(markdown, title, settings, readerWatermark, includeCover);
+        DocumentPdf.Write(document, pdfPath);
+    }
+
+    static Document BuildChapterDocument(
+        string markdown,
+        string title,
+        ManuscriptPrintSettings? settings,
+        string? readerWatermark,
+        bool includeCover)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(markdown);
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        settings ??= new ManuscriptPrintSettings();
+        var printable = OmitAuthorNotes(markdown);
+        var parsed = MarkdownDocument.Parse(printable);
+        return ManuscriptPagedDocumentBuilder.BuildDocument(
+            parsed,
+            new ManuscriptPagedDocumentBuilder.BookCoverMeta(title, null, null, null, null),
+            settings,
+            includeToc: false,
+            includeCover,
+            readerWatermark);
+    }
+
+    static string OmitAuthorNotes(string markdown)
+    {
+        var lines = markdown.Replace("\r\n", "\n").Split('\n');
+        return string.Join(
+            '\n',
+            lines.Where(static line =>
+            {
+                var trimmed = line.Trim();
+                return !trimmed.StartsWith("> [!notes]", StringComparison.OrdinalIgnoreCase)
+                    && !trimmed.StartsWith("> [!status]", StringComparison.OrdinalIgnoreCase)
+                    && !trimmed.StartsWith("> [!tags]", StringComparison.OrdinalIgnoreCase);
+            }));
     }
 
     /// <summary>Concatenates chapter bodies in order into one markdown document.</summary>

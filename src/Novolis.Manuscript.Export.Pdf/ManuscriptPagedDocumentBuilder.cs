@@ -55,7 +55,8 @@ internal static class ManuscriptPagedDocumentBuilder
         string? series,
         string? rights,
         bool includeToc,
-        bool includeCover) =>
+        bool includeCover,
+        string? watermark = null) =>
         new()
         {
             Title = title,
@@ -95,5 +96,38 @@ internal static class ManuscriptPagedDocumentBuilder
             FooterOnFirstPage = false,
             FooterOnToc = true,
             FooterOnLastPage = true,
+            Watermark = string.IsNullOrWhiteSpace(watermark)
+                ? null
+                : new Novolis.Documents.Watermark
+                {
+                    Text = watermark.Trim(),
+                    Color = new Novolis.Documents.DocumentColor(70, 70, 70),
+                    Opacity = 0.28f,
+                    FontSizePt = 28f,
+                    Pages = Novolis.Documents.WatermarkPages.All,
+                },
         };
+
+    internal static Document BuildDocument(
+        IMarkdownDocument markdown,
+        BookCoverMeta cover,
+        ManuscriptPrintSettings settings,
+        bool includeToc,
+        bool includeCover,
+        string? watermark)
+    {
+        ArgumentNullException.ThrowIfNull(markdown);
+        ArgumentNullException.ThrowIfNull(settings);
+        var options = ToOptions(
+            settings,
+            cover.Title,
+            cover.Subtitle,
+            cover.Author,
+            cover.Series,
+            cover.Rights,
+            includeToc,
+            includeCover,
+            watermark);
+        return MarkdownDocumentMapper.FromDocument(markdown, options);
+    }
 }
