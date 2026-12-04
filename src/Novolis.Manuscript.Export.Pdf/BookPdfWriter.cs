@@ -127,11 +127,12 @@ public static class BookPdfWriter
         string targetId,
         string targetKind)
     {
-        var syntax = markdown.Issues
+        var fatalSyntax = markdown.Issues
+            .Where(static issue => issue.IsFatal)
             .Select(issue => PrintDiagnostic.FromSyntax(issue, targetId, targetKind))
             .ToList();
-        if (syntax.Count > 0)
-            throw new ManuscriptPrintException(syntax);
+        if (fatalSyntax.Count > 0)
+            throw new ManuscriptPrintException(fatalSyntax);
 
         try
         {
