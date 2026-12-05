@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Novolis.Audio.Voice.EdgeTts;
 
 namespace Novolis.Manuscript.Export.Audio;
 
@@ -39,30 +38,4 @@ public sealed class VoiceSettings
         MaxChunkChars = MaxChunkChars,
         Pronunciation = Pronunciation,
     };
-
-    /// <summary>Maps to Edge Read Aloud synthesis options (curated voice fallback: Ava).</summary>
-    public EdgeTtsSynthesisOptions ToEdgeTtsOptions() => new()
-    {
-        Voice = ResolveEdgeVoice(Voice),
-        Rate = new ProsodyPercent(RatePercent),
-        Pitch = new ProsodyHertz(PitchHertz),
-        Volume = new ProsodyPercent(VolumePercent),
-    };
-
-    static EdgeVoice ResolveEdgeVoice(string? shortName)
-    {
-        if (EdgeVoiceCatalog.TryParse(shortName, out var voice))
-            return voice;
-
-        // Azure Multilingual short names map onto the closest curated Edge voice.
-        if (!string.IsNullOrWhiteSpace(shortName)
-            && shortName.Contains("Multilingual", StringComparison.OrdinalIgnoreCase))
-        {
-            var trimmed = shortName.Replace("Multilingual", string.Empty, StringComparison.OrdinalIgnoreCase);
-            if (EdgeVoiceCatalog.TryParse(trimmed, out voice))
-                return voice;
-        }
-
-        return EdgeVoice.EnUsAva;
-    }
 }
