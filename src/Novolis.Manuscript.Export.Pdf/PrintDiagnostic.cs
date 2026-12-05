@@ -60,12 +60,3 @@ public sealed record PrintDiagnostic(
     public string ToJsonLine() =>
         System.Text.Json.JsonSerializer.Serialize(this, PrintDiagnosticJson.Options);
 }
-
-file static class PrintDiagnosticJson
-{
-    public static readonly System.Text.Json.JsonSerializerOptions Options = new()
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
-    };
-}
