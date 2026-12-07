@@ -136,6 +136,8 @@ public sealed class ReferencePointerCatalog
             if (Skip(path, skipFlythrough))
                 continue;
             var page = ReadPage(path, directory, kind, shipPaths);
+            if (page is null)
+                continue;
             Remember(page);
         }
     }
@@ -196,7 +198,8 @@ public sealed class ReferencePointerCatalog
         if (File.Exists(path))
         {
             var existing = ReadPage(path, Path.GetDirectoryName(path)!, kind, shipPaths: false);
-            Remember(existing);
+            if (existing is not null)
+                Remember(existing);
             return Find(kind, slug);
         }
 
@@ -209,7 +212,8 @@ public sealed class ReferencePointerCatalog
                 : $"---\nkind: location\nplace: {place}\nname: {name}\nsystem:\naliases:\n  - \"{alias}\"\n---\n\nTK\n";
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, yaml);
-        var page = ReadPage(path, Path.GetDirectoryName(path)!, kind, shipPaths: false);
+        var page = ReadPage(path, Path.GetDirectoryName(path)!, kind, shipPaths: false)
+            ?? throw new InvalidOperationException($"Stub '{path}' did not parse as a reference page.");
         Remember(page);
         return page;
     }
@@ -229,11 +233,15 @@ public sealed class ReferencePointerCatalog
         _ => _locations,
     };
 
-    static ReferencePage ReadPage(string path, string kindRoot, ReferencePointerKind kind, bool shipPaths)
+    static ReferencePage? ReadPage(string path, string kindRoot, ReferencePointerKind kind, bool shipPaths)
     {
         var text = File.ReadAllText(path);
         var (yaml, heading) = SplitHeading(text);
         var fields = ParseFields(yaml);
+        // Essays live beside the stars. A system page is one that says so.
+        if (kind == ReferencePointerKind.System
+            && !string.Equals(fields.Kind, "system", StringComparison.OrdinalIgnoreCase))
+            return null;
         var stem = Path.GetFileNameWithoutExtension(path);
         var relative = Path.GetRelativePath(kindRoot, path);
         var slug = stem;

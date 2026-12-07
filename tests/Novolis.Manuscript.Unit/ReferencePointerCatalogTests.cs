@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Novolis.Manuscript;
 
 namespace Novolis.Manuscript.Unit;
@@ -230,6 +231,90 @@ public sealed class ReferencePointerCatalogTests
             Directory.Delete(parent, recursive: true);
         }
     }
+
+    [Test]
+    public async Task System_essays_do_not_resolve_and_registry_aliases_do()
+    {
+        var parent = NewTree();
+        var root = Path.Combine(parent, "References");
+        try
+        {
+            Write(root, "places/systems/early-route-network.md", """
+                # Early commercial route network (Calypso opening arc)
+
+                Duckville and SunSpear sit on this route.
+                """);
+            Write(root, "places/systems/k21408.md", """
+                ---
+                kind: system
+                registry: K21408
+                name: K21408
+                aliases: [K21408]
+                ---
+
+                # K21408
+                """);
+            Write(root, "places/systems/f99210.md", """
+                ---
+                kind: system
+                registry: F99210
+                name: Talbert system
+                aliases: [Talbert, Talbert system]
+                ---
+
+                # Talbert system
+                """);
+
+            var catalog = ReferencePointerCatalog.Load([root]);
+            await Assert.That(catalog.Label(ReferencePointerKind.System, "Early commercial route network (Calypso opening arc)"))
+                .IsEqualTo("Early commercial route network (Calypso opening arc)");
+            await Assert.That(catalog.Label(ReferencePointerKind.System, "k21408")).IsEqualTo("K21408");
+            await Assert.That(catalog.Label(ReferencePointerKind.System, "K21408")).IsEqualTo("K21408");
+            await Assert.That(catalog.Label(ReferencePointerKind.System, "Talbert system")).IsEqualTo("Talbert system");
+            await Assert.That(catalog.Identity(ReferencePointerKind.System, "Talbert system")).IsEqualTo("f99210");
+        }
+        finally
+        {
+            Directory.Delete(parent, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task Calypso_slugs_resolve_when_the_book_is_present()
+    {
+        var chapters = Path.Combine(
+            @"D:\repos\books",
+            "src", "Fiction", "galactic-confederation", "the-calypso-cycle", "calypso", "Chapters");
+        if (!Directory.Exists(chapters))
+            return;
+
+        var catalog = ReferencePointerCatalog.LoadNear(Directory.GetParent(chapters)!.FullName);
+        await Assert.That(catalog.Identity(ReferencePointerKind.System, "K21408")).IsEqualTo("k21408");
+        await Assert.That(catalog.Identity(ReferencePointerKind.System, "Talbert system")).IsEqualTo("f99210");
+        await Assert.That(catalog.Identity(ReferencePointerKind.System, "Early commercial route network (Calypso opening arc)"))
+            .IsEqualTo("Early commercial route network (Calypso opening arc)");
+
+        var misses = new List<string>();
+        foreach (var file in Directory.GetFiles(chapters, "*.md"))
+        {
+            if (Path.GetFileName(file).Equals("00-frontmatter.md", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var read = ManuscriptMetadata.Read(File.ReadAllText(file));
+            var bound = catalog.Bind(read.Meta, read.InfoBox, writeStubs: false);
+            foreach (var item in bound.References.Where(item => !item.Resolved))
+            {
+                if (item.Kind == ReferencePointerKind.System
+                    && item.Token.Equals("Unknown System", StringComparison.Ordinal))
+                    continue;
+                if (item.Kind == ReferencePointerKind.System || Slug.IsMatch(item.Token))
+                    misses.Add($"{Path.GetFileName(file)} {item.Kind} {item.Token}");
+            }
+        }
+
+        await Assert.That(misses).IsEmpty();
+    }
+
+    static readonly Regex Slug = new(@"^[a-z0-9]+(?:[-/][a-z0-9]+)*$", RegexOptions.Compiled);
 
     static string NewTree()
     {
