@@ -47,35 +47,39 @@ internal static class ChapterMetadataQuote
         bool blockAlreadyStarted,
         out List<(string Tag, string Value)> rows)
     {
-        var text = section switch
+        IEnumerable<string>? lines = section switch
         {
-            IMarkdownAlert alert => string.Join(' ', alert.Text).Trim(),
-            IMarkdownQuote quote => string.Join(' ', quote.Text).Trim(),
+            IMarkdownAlert alert => alert.Text,
+            IMarkdownQuote quote => quote.Text,
             _ => null,
         };
-        if (text is null)
+        if (lines is null)
         {
             rows = [];
             return false;
         }
 
-        if (text.Length == 0)
+        var parts = lines.Select(static line => line.Trim()).Where(static line => line.Length > 0).ToList();
+        if (parts.Count == 0)
         {
             rows = [];
             return blockAlreadyStarted;
         }
 
+        var text = string.Join(' ', parts);
         rows = SplitFieldsFromPlain(text);
         if (rows.Count > 0)
             return true;
 
-        if (!blockAlreadyStarted && !PublicDatelineValueRegex.IsMatch(text))
+        // A public dateline is one quote with a stardate on the first line and place lines after it.
+        // Joining those lines fails the stardate pattern, so keep each line as its own row.
+        if (!blockAlreadyStarted && !PublicDatelineValueRegex.IsMatch(parts[0]))
         {
             rows = [];
             return false;
         }
 
-        rows = [("line", text)];
+        rows = parts.Select(static line => ("line", line)).ToList();
         return true;
     }
 }

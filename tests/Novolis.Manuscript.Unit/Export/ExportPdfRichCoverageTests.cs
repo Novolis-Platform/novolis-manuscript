@@ -94,6 +94,42 @@ public sealed class ExportPdfRichCoverageTests
     }
 
     [Test]
+    public async Task Html_keeps_multiline_public_dateline_in_the_metadata_box()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ms-dateline-{Guid.NewGuid():N}.html");
+        try
+        {
+            ManuscriptDocumentEmitters.WriteHtml(
+                "Calypso",
+                """
+                # Chapter 1 - Lunch Break
+
+                > 2495.220 12:30
+                > K21408
+                > Duckville Station
+
+                James's lunch was spaghetti.
+                """,
+                path,
+                stylesheetPath: null,
+                showAllTags: false);
+
+            var html = await File.ReadAllTextAsync(path);
+            await Assert.That(html).Contains("blockquote class=\"chapter-metadata\"");
+            await Assert.That(html).Contains("2495.220 12:30");
+            await Assert.That(html).Contains("K21408");
+            await Assert.That(html).Contains("Duckville Station");
+            await Assert.That(html).Contains("James&#39;s lunch was spaghetti.");
+            await Assert.That(html).DoesNotContain("<blockquote>2495.220");
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
+    [Test]
     public async Task BookPrintExporter_missing_directory_throws()
     {
         await Assert.That(() => BookPrintExporter.ExportBookFolder(
