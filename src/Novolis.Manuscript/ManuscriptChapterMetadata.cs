@@ -26,6 +26,9 @@ public sealed class ManuscriptChapterMetadata
     /// <summary>Location.</summary>
     public string? Location { get; set; }
 
+    /// <summary>Ordered system slugs for a transit. Not a place.</summary>
+    public string? EnRoute { get; set; }
+
     /// <summary>Point of view.</summary>
     public string? Pov { get; set; }
 

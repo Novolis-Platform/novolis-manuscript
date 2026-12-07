@@ -57,11 +57,12 @@ static class ProtocolNames
 
     public static readonly HashSet<string> ChapterKeys = new(StringComparer.Ordinal)
     {
-        "status", "tags", "date", "time", "system", "location", "locations", "pov", "characters", "context", "wordcount", "extensions",
+        "status", "tags", "date", "time", "system", "en-route", "location", "locations", "pov", "characters", "context", "wordcount", "extensions",
     };
 
     public static readonly HashSet<string> ReferenceKeys = new(StringComparer.Ordinal)
     {
         "aliases", "tags", "extensions",
+        "kind", "name", "registry", "catalog-star", "star-id", "place", "parent", "system",
     };
 }

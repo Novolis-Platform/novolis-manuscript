@@ -592,11 +592,14 @@ The title and order are not duplicated in YAML.
 | `date`       | string       |
 | `time`       | string       |
 | `system`     | string       |
+| `en-route`   | string array |
 | `locations`  | string array |
 | `pov`        | string       |
 | `characters` | string array |
 
 Dates such as `2496.349` must be quoted so YAML does not interpret them as numeric values.
+
+`system` is the star the chapter is in. `en-route` is an ordered list of system slugs for a transit, and it is not a location. A bare quote token such as `[!time]` is filled from these fields when the chapter is rendered. A handwritten quote line is shown as written.
 
 The current callout convention distinguishes public location/date fields from hidden editorial fields. That remains useful as a rendering policy, but the visibility decision belongs to the renderer rather than NMP/1.
 
@@ -665,7 +668,7 @@ tags:
 Earth Fleet is...
 ```
 
-Reference front matter is optional.
+Reference front matter is optional. Pointer fields are `kind`, `name`, `aliases`, `registry`, `catalog-star`, `star-id`, `place`, `parent`, and `system`. `system` is a star registry slug. `catalog-star` is the star itself. A location `name` is not a system.
 
 The first H1 supplies the title. The relative path supplies the reference ID.
 
@@ -1645,11 +1648,14 @@ The title and order are not duplicated in YAML.
 | `date`       | string       |
 | `time`       | string       |
 | `system`     | string       |
+| `en-route`   | string array |
 | `locations`  | string array |
 | `pov`        | string       |
 | `characters` | string array |
 
 Dates such as `2496.349` must be quoted so YAML does not interpret them as numeric values.
+
+`system` is the star the chapter is in. `en-route` is an ordered list of system slugs for a transit, and it is not a location. A bare quote token such as `[!time]` is filled from these fields when the chapter is rendered. A handwritten quote line is shown as written.
 
 The current callout convention distinguishes public location/date fields from hidden editorial fields. That remains useful as a rendering policy, but the visibility decision belongs to the renderer rather than NMP/1.
 
@@ -1718,7 +1724,7 @@ tags:
 Earth Fleet is...
 ```
 
-Reference front matter is optional.
+Reference front matter is optional. Pointer fields are `kind`, `name`, `aliases`, `registry`, `catalog-star`, `star-id`, `place`, `parent`, and `system`. `system` is a star registry slug. `catalog-star` is the star itself. A location `name` is not a system.
 
 The first H1 supplies the title. The relative path supplies the reference ID.
 

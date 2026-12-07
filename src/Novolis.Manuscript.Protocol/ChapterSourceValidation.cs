@@ -13,7 +13,7 @@ public static partial class ChapterSourceValidation
     static readonly HashSet<string> CalloutNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "date", "time", "system", "location", "locations", "loc", "pov", "point_of_view",
-        "characters", "chars", "status", "notes", "note", "tags", "title", "number", "chapter",
+        "characters", "chars", "status", "notes", "note", "tags", "title", "number", "chapter", "en-route",
         "draft", "storyline", "context", "scene", "arc", "continuity", "editors-notes",
         "tip", "important", "warning", "caution",
     };

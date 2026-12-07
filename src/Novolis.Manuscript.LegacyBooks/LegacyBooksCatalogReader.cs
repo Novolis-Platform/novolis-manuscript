@@ -289,7 +289,8 @@ public sealed class LegacyBooksCatalogReader
                 System: GetString(map, "system"),
                 Locations: GetStringList(map, "locations") ?? SingleList(GetString(map, "location")),
                 Pov: GetString(map, "pov"),
-                Characters: GetStringList(map, "characters") ?? SingleList(GetString(map, "characters")));
+                Characters: GetStringList(map, "characters") ?? SingleList(GetString(map, "characters")),
+                EnRoute: GetStringList(map, "en-route"));
         }
 
         // Callout fallback

@@ -140,7 +140,8 @@ sealed class ProtocolMetadataReader
                 locations,
                 NullIfEmpty(dto.Pov),
                 CoerceStringList(dto.Characters),
-                dto.Extensions));
+                dto.Extensions,
+                Sequence(map, "en-route")));
         }
         catch (Exception ex) when (ex is YamlException or InvalidOperationException)
         {
@@ -171,7 +172,18 @@ sealed class ProtocolMetadataReader
 
             ValidateKeys(path, map, ProtocolNames.ReferenceKeys, diagnostics);
             var dto = _deserializer.Deserialize<ReferenceYamlDto>(yamlBlock) ?? new ReferenceYamlDto();
-            return Result<ReferenceMetadata>.Ok(new ReferenceMetadata(dto.Aliases, dto.Tags, dto.Extensions));
+            return Result<ReferenceMetadata>.Ok(new ReferenceMetadata(
+                dto.Aliases,
+                dto.Tags,
+                dto.Extensions,
+                Scalar(map, "kind"),
+                Scalar(map, "name"),
+                Scalar(map, "registry"),
+                Scalar(map, "catalog-star"),
+                Scalar(map, "star-id"),
+                Scalar(map, "place"),
+                Scalar(map, "parent"),
+                Scalar(map, "system")));
         }
         catch (Exception ex) when (ex is YamlException or InvalidOperationException)
         {
@@ -245,6 +257,50 @@ sealed class ProtocolMetadataReader
     {
         diagnostics.Add(Error(ManuscriptDiagnosticCodes.InvalidYaml, ex.Message, path));
         return Result<T>.Fail();
+    }
+
+    static IReadOnlyList<string>? Sequence(YamlMappingNode map, string key)
+    {
+        foreach (var child in map.Children)
+        {
+            if (child.Key is not YamlScalarNode scalar || !string.Equals(scalar.Value, key, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (child.Value is YamlSequenceNode sequence)
+            {
+                var list = new List<string>();
+                foreach (var item in sequence.Children.OfType<YamlScalarNode>())
+                {
+                    var text = NullIfEmpty(item.Value);
+                    if (text is not null)
+                        list.Add(text);
+                }
+
+                return list.Count == 0 ? null : list;
+            }
+
+            if (child.Value is YamlScalarNode single)
+            {
+                var text = NullIfEmpty(single.Value);
+                if (text is null)
+                    return null;
+                var parts = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                return parts.Length == 0 ? null : parts;
+            }
+        }
+
+        return null;
+    }
+
+    static string? Scalar(YamlMappingNode map, string key)
+    {
+        foreach (var child in map.Children)
+        {
+            if (child.Key is not YamlScalarNode scalar || !string.Equals(scalar.Value, key, StringComparison.OrdinalIgnoreCase))
+                continue;
+            return child.Value is YamlScalarNode value ? NullIfEmpty(value.Value) : null;
+        }
+
+        return null;
     }
 
     static void ValidateKeys(

@@ -19,13 +19,15 @@ public sealed class ManuscriptMetadataBranchCoverageTests
 
             Body text.
             """;
-        var (meta, body, format) = ManuscriptMetadata.Parse(md);
-        await Assert.That(format).IsEqualTo(ManuscriptMetadataFormat.Yaml);
-        await Assert.That(meta.Date).IsEqualTo("1");
-        await Assert.That(meta.Pov).IsEqualTo("Mira");
-        await Assert.That(meta.Time).IsEqualTo("03:00");
-        await Assert.That(body).Contains("Body text");
-        await Assert.That(body).DoesNotContain("[!pov]");
+        var read = ManuscriptMetadata.Read(md);
+        await Assert.That(read.Format).IsEqualTo(ManuscriptMetadataFormat.Yaml);
+        await Assert.That(read.Meta.Date).IsEqualTo("1");
+        await Assert.That(read.Meta.Pov).IsNull();
+        await Assert.That(read.Meta.Time).IsNull();
+        await Assert.That(read.InfoBox).Contains("[!pov] Mira");
+        await Assert.That(read.InfoBox).Contains("[!time] 03:00");
+        await Assert.That(read.Body).Contains("Body text");
+        await Assert.That(read.Body).DoesNotContain("[!pov]");
     }
 
     [Test]

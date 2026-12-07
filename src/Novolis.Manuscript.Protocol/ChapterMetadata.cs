@@ -10,4 +10,5 @@ public sealed record ChapterMetadata(
     IReadOnlyList<string>? Locations = null,
     string? Pov = null,
     IReadOnlyList<string>? Characters = null,
-    IReadOnlyDictionary<string, object?>? Extensions = null);
+    IReadOnlyDictionary<string, object?>? Extensions = null,
+    IReadOnlyList<string>? EnRoute = null);

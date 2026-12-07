@@ -51,8 +51,12 @@ public static class ManuscriptMetadata
         return true;
     }
 
-    /// <summary>Parses metadata and returns body text after the preamble (YAML fences stripped).</summary>
-    public static (ManuscriptChapterMetadata Meta, string Body, ManuscriptMetadataFormat Format) Parse(string text)
+    /// <summary>
+    /// Reads the pointer record and the info box as separate blocks.
+    /// YAML is the pointer record. An info box under the heading is not written onto that record.
+    /// A file with no YAML still takes its fields from <c>&gt; [!tag]</c> callouts.
+    /// </summary>
+    public static ChapterSource Read(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         var yaml = YamlFrontMatterRegex.Match(text);
@@ -62,26 +66,35 @@ public static class ManuscriptMetadata
             ParseYamlBlock(yaml.Groups[1].Value, meta);
             var afterYaml = text[yaml.Length..];
             ParseHeadingInto(afterYaml, meta);
-            // Strip trailing callouts after H1 if a migrated hybrid exists.
-            var (calloutEnd, hasCallouts) = ParseCalloutBlock(afterYaml, meta);
+            var info = CaptureInfoBox(afterYaml);
+            // Tagged callouts stay out of the prose body. A plain info box stays, for print to strip.
+            var (calloutEnd, hasCallouts) = ParseCalloutBlock(afterYaml, meta, apply: false);
             var body = hasCallouts ? afterYaml[FindBodyStart(afterYaml, calloutEnd)..] : afterYaml;
-            return (meta, body, ManuscriptMetadataFormat.Yaml);
+            return new ChapterSource(meta, info, body, ManuscriptMetadataFormat.Yaml);
         }
 
         var metaCallout = new ManuscriptChapterMetadata();
         ParseHeadingInto(text, metaCallout);
-        var (end, has) = ParseCalloutBlock(text, metaCallout);
+        var (end, has) = ParseCalloutBlock(text, metaCallout, apply: true);
+        var box = CaptureInfoBox(text);
         if (has)
         {
             var withHeading = KeepHeadingStripCallouts(text, end);
             var body = withHeading ?? text[FindBodyStart(text, end)..];
-            return (metaCallout, body, ManuscriptMetadataFormat.Callout);
+            return new ChapterSource(metaCallout, box, body, ManuscriptMetadataFormat.Callout);
         }
 
         if (!string.IsNullOrEmpty(metaCallout.Number))
-            return (metaCallout, text, ManuscriptMetadataFormat.Callout);
+            return new ChapterSource(metaCallout, box, text, ManuscriptMetadataFormat.Callout);
 
-        return (metaCallout, text, ManuscriptMetadataFormat.None);
+        return new ChapterSource(metaCallout, box, text, ManuscriptMetadataFormat.None);
+    }
+
+    /// <summary>Parses metadata and returns body text after the preamble (YAML fences stripped).</summary>
+    public static (ManuscriptChapterMetadata Meta, string Body, ManuscriptMetadataFormat Format) Parse(string text)
+    {
+        var read = Read(text);
+        return (read.Meta, read.Body, read.Format);
     }
 
     /// <summary>Returns body suitable for word counting (strips heading and metadata).</summary>
@@ -236,7 +249,29 @@ public static class ManuscriptMetadata
         }
     }
 
-    static (int EndIndex, bool HasCallouts) ParseCalloutBlock(string text, ManuscriptChapterMetadata meta)
+    static string CaptureInfoBox(string text)
+    {
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        var i = 0;
+        while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i]))
+            i++;
+        if (i < lines.Length && AnyH1Regex.IsMatch(lines[i].TrimEnd('\r')))
+            i++;
+        while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i]))
+            i++;
+
+        var box = new List<string>();
+        for (; i < lines.Length; i++)
+        {
+            if (!IsDatelineQuoteLine(lines[i]))
+                break;
+            box.Add(lines[i].TrimEnd('\r'));
+        }
+
+        return box.Count == 0 ? "" : string.Join('\n', box);
+    }
+
+    static (int EndIndex, bool HasCallouts) ParseCalloutBlock(string text, ManuscriptChapterMetadata meta, bool apply)
     {
         var normalized = text.Replace("\r\n", "\n");
         var lines = normalized.Split('\n');
@@ -262,9 +297,16 @@ public static class ManuscriptMetadata
 
             var m = CalloutLineRegex.Match(line.TrimEnd('\r'));
             if (!m.Success)
-                break;
+            {
+                // A handwritten place line can follow the tokens and still belongs to the clock.
+                if (!has || !IsDatelineQuoteLine(line))
+                    break;
+                index += lineLen;
+                continue;
+            }
             has = true;
-            ApplyCalloutLine(meta, m.Groups[1].Value, m.Groups[2].Value);
+            if (apply)
+                ApplyCalloutLine(meta, m.Groups[1].Value, m.Groups[2].Value);
             index += lineLen;
         }
 
@@ -330,6 +372,8 @@ public static class ManuscriptMetadata
             case "location":
             case "locations":
             case "loc": meta.Location = value; break;
+            case "en-route":
+            case "enroute": meta.EnRoute = value; break;
             case "pov":
             case "point_of_view": meta.Pov = value; break;
             case "characters":

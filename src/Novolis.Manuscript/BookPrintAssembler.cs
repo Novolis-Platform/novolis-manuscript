@@ -9,11 +9,13 @@ public static class BookPrintAssembler
     public static ChapterPrintView FromChapterMarkdown(
         string markdown,
         string? id = null,
-        string? sourcePath = null)
+        string? sourcePath = null,
+        Func<ReferencePointerKind, string, string?>? names = null)
     {
         ArgumentNullException.ThrowIfNull(markdown);
-        var (meta, remainder, format) = ManuscriptMetadata.Parse(markdown);
-        var (headingMarkdown, title, body) = SplitHeadingAndBody(remainder, meta);
+        var read = ManuscriptMetadata.Read(markdown);
+        var meta = read.Meta;
+        var (headingMarkdown, title, body) = SplitHeadingAndBody(read.Body, meta);
         var resolvedId = string.IsNullOrWhiteSpace(id)
             ? (meta.Number ?? title)
             : id!;
@@ -21,7 +23,7 @@ public static class BookPrintAssembler
             resolvedId = "chapter";
 
         var publicFields = BuildPublicFields(meta);
-        var readerLines = MergeDateTimeLines(publicFields);
+        var readerLines = QuoteClock.ReaderLines(read.InfoBox, meta, names);
         var hidden = BuildHiddenFields(meta);
         return new ChapterPrintView(
             resolvedId.Trim(),
@@ -32,7 +34,7 @@ public static class BookPrintAssembler
             hidden,
             body,
             sourcePath,
-            format);
+            read.Format);
     }
 
     /// <summary>Loads chapter files into print views (skips missing files).</summary>
@@ -40,6 +42,7 @@ public static class BookPrintAssembler
     {
         ArgumentNullException.ThrowIfNull(paths);
         var list = new List<ChapterPrintView>();
+        Func<ReferencePointerKind, string, string?>? names = null;
         foreach (var path in paths)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
@@ -47,8 +50,10 @@ public static class BookPrintAssembler
             var text = File.ReadAllText(path);
             if (text.StartsWith('\uFEFF'))
                 text = text[1..];
+            var fullPath = Path.GetFullPath(path);
+            names ??= NamesNear(fullPath);
             var stem = Path.GetFileNameWithoutExtension(path);
-            list.Add(FromChapterMarkdown(text, stem, Path.GetFullPath(path)));
+            list.Add(FromChapterMarkdown(text, stem, fullPath, names));
         }
 
         return list;
@@ -209,6 +214,12 @@ public static class BookPrintAssembler
         level = n;
         text = t[n..].Trim();
         return text.Length > 0;
+    }
+
+    static Func<ReferencePointerKind, string, string?> NamesNear(string chapterPath)
+    {
+        var catalog = ReferencePointerCatalog.LoadNear(chapterPath);
+        return (kind, token) => catalog.Label(kind, token);
     }
 
     static List<(string Tag, string Value)> BuildPublicFields(ManuscriptChapterMetadata meta)
