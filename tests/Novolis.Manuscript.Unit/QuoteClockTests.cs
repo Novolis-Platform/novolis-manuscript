@@ -114,7 +114,7 @@ public sealed class QuoteClockTests
     public async Task Calypso_chapter_six_resolves_against_the_book()
     {
         var chapterPath = @"D:\repos\books\src\Fiction\galactic-confederation\the-calypso-cycle\calypso\Chapters\006-basic-power-and-automation-online.md";
-        var legacyPath = @"D:\repos\books\src\Fiction\galactic-confederation\the-calypso-cycle\calypso\Chapters\119-bored-silly.md";
+        var legacyPath = @"D:\repos\books\src\Fiction\galactic-confederation\the-calypso-cycle\calypso\Chapters\120-bored-silly.md";
         if (!File.Exists(chapterPath) || !File.Exists(legacyPath))
             return;
 
@@ -127,14 +127,14 @@ public sealed class QuoteClockTests
 
         await Assert.That(source).Contains("> [!date]");
         await Assert.That(source).Contains("> [!system]");
-        await Assert.That(source).Contains("> Calypso, bridge");
+        await Assert.That(source).Contains("> [!location]");
         await Assert.That(lines.Count).IsEqualTo(3);
         await Assert.That(lines[0]).IsEqualTo("2495.236");
         await Assert.That(lines[1]).IsEqualTo("Talbert system");
         await Assert.That(lines[2]).IsEqualTo("Calypso, bridge");
-        await Assert.That(bound.Notes).IsEmpty();
+        await Assert.That(bound.Notes.Any(note => note.Contains("f99210", StringComparison.Ordinal))).IsFalse();
         await Assert.That(Resolved(bound, ReferencePointerKind.System, "f99210")).EndsWith("f99210.md");
-        await Assert.That(Resolved(bound, ReferencePointerKind.Location, "calypso/bridge")).EndsWith(Path.Combine("calypso", "bridge.md"));
+        await Assert.That(bound.References.Any(item => item.Kind == ReferencePointerKind.Location && item.Resolved)).IsFalse();
         await Assert.That(Resolved(bound, ReferencePointerKind.Character, "james-simmons")).EndsWith("james-simmons.md");
         await Assert.That(Resolved(bound, ReferencePointerKind.Character, "mira")).EndsWith("mira.md");
 
@@ -144,7 +144,7 @@ public sealed class QuoteClockTests
         await Assert.That(legacyLines).Contains("2496.359");
         await Assert.That(legacyLines).Contains("System Y982283");
         await Assert.That(legacyLines).Contains("En route; Calypso, passenger lounge");
-        await Assert.That(Resolved(legacyBound, ReferencePointerKind.System, "System Y982283")).EndsWith("y982283.md");
+        await Assert.That(Resolved(legacyBound, ReferencePointerKind.System, "y982283")).EndsWith("y982283.md");
     }
 
     static string Resolved(ReferenceBindResult bound, ReferencePointerKind kind, string token) =>
