@@ -153,6 +153,47 @@ public sealed class ReferencePointerCatalogTests
     }
 
     [Test]
+    public async Task A_ship_and_room_resolve_the_spoken_place_without_an_alias()
+    {
+        var parent = NewTree();
+        var root = Path.Combine(parent, "References");
+        try
+        {
+            Write(root, "places/ships/calypso.md", """
+                ---
+                kind: location
+                name: Calypso
+                ---
+
+                # Calypso
+                """);
+            Write(root, "places/ships/calypso/bridge.md", """
+                ---
+                kind: location
+                place: compartment
+                name: Bridge
+                parent: calypso
+                ---
+
+                # Bridge
+
+                James's station.
+                """);
+
+            var catalog = ReferencePointerCatalog.Load([root]);
+            var bound = catalog.Bind(new ManuscriptChapterMetadata { Location = "Calypso, bridge" }, infoBox: null, writeStubs: false);
+            var place = bound.References.Single();
+            await Assert.That(place.Resolved).IsTrue();
+            await Assert.That(place.FilePath).Contains("bridge.md");
+            await Assert.That(bound.Notes.Count).IsEqualTo(0);
+        }
+        finally
+        {
+            Directory.Delete(parent, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task Missing_character_is_stubbed_and_a_missing_system_is_not()
     {
         var parent = NewTree();

@@ -47,6 +47,7 @@ public sealed class ReferencePointerCatalog
             catalog.Scan(root);
         }
 
+        catalog.LinkSpokenPlaces();
         return catalog;
     }
 
@@ -71,6 +72,27 @@ public sealed class ReferencePointerCatalog
         }
 
         return Load(containers);
+    }
+
+    /// <summary>The reference page for a token, when one is indexed.</summary>
+    public bool TryGetPage(ReferencePointerKind kind, string? token, out ReferencePage? page)
+    {
+        page = string.IsNullOrWhiteSpace(token) ? null : Find(kind, token.Trim());
+        return page is not null;
+    }
+
+    /// <summary>Indexed pages of one kind. The same file is returned once.</summary>
+    public IReadOnlyList<ReferencePage> Pages(ReferencePointerKind kind)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<ReferencePage>();
+        foreach (var page in Map(kind).Values)
+        {
+            if (seen.Add(page.FilePath))
+                list.Add(page);
+        }
+
+        return list;
     }
 
     /// <summary>Spoken label for a token, or the token when nothing resolves.</summary>
@@ -139,6 +161,22 @@ public sealed class ReferencePointerCatalog
             if (page is null)
                 continue;
             Remember(page);
+        }
+    }
+
+    /// <summary>
+    /// A compartment is spoken as the ship name, then the room: "Calypso, bridge".
+    /// The page stores that as a parent slug plus a room name.
+    /// </summary>
+    void LinkSpokenPlaces()
+    {
+        foreach (var page in Pages(ReferencePointerKind.Location))
+        {
+            if (string.IsNullOrWhiteSpace(page.Parent))
+                continue;
+            if (!_locations.TryGetValue(page.Parent, out var parent))
+                continue;
+            TryAdd(_locations, parent.Name + ", " + page.Name, page);
         }
     }
 
