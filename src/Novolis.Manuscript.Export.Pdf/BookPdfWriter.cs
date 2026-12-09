@@ -50,7 +50,7 @@ public static class BookPdfWriter
         if (output is BookPdfOutput.Combine or BookPdfOutput.Both)
         {
             combinedPath = Path.GetFullPath(Path.Combine(outputDirectory, stem + ".pdf"));
-            var combined = CombineBodies(book.Chapters);
+            var combined = ReaderBodies(book.Chapters);
             WriteGuarded(combined, combinedPath, cover, settings, includeToc: settings.IncludeToc, includeCover: settings.IncludeCover, targetId, targetKind);
         }
 
@@ -173,10 +173,10 @@ public static class BookPdfWriter
     }
 
     static IMarkdownDocument ReaderBody(ChapterDocument chapter) =>
-        CombineBodies([chapter]);
+        ReaderBodies([chapter]);
 
-    /// <summary>Concatenates reader chapters in order. Source files supply the filled info box.</summary>
-    internal static IMarkdownDocument CombineBodies(IReadOnlyList<ChapterDocument> chapters)
+    /// <summary>Book chapters in order, with info-box tokens filled from frontmatter.</summary>
+    internal static IMarkdownDocument ReaderBodies(IReadOnlyList<ChapterDocument> chapters)
     {
         var paths = chapters
             .Select(chapter => chapter.FilePath)
@@ -185,6 +185,12 @@ public static class BookPdfWriter
         if (paths.Length == chapters.Count && paths.Length > 0)
             return MarkdownDocument.Parse(OmitAuthorNotes(BookPrintAssembler.AssembleReaderMarkdownFromFiles(paths)));
 
+        return CombineBodies(chapters);
+    }
+
+    /// <summary>Concatenates already loaded bodies, including reference folder titles.</summary>
+    internal static IMarkdownDocument CombineBodies(IReadOnlyList<ChapterDocument> chapters)
+    {
         var combined = new MarkdownDocument();
         foreach (var chapter in chapters)
             combined.With(chapter.Body);

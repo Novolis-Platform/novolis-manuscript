@@ -160,7 +160,7 @@ public sealed class BookPdfWriterTests
             """);
         try
         {
-            var combined = BookPdfWriter.CombineBodies(BookDocument.Open(root).Chapters);
+            var combined = BookPdfWriter.ReaderBodies(BookDocument.Open(root).Chapters);
             var quote = string.Join("\n", combined.OfType<IMarkdownQuote>().SelectMany(static q => q.Text));
             await Assert.That(quote).Contains("2495.226");
             await Assert.That(quote).Contains("Talbert system");
