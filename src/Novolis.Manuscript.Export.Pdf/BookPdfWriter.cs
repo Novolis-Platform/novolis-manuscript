@@ -65,7 +65,7 @@ public static class BookPdfWriter
                 var chapterCover = new ManuscriptPagedDocumentBuilder.BookCoverMeta(
                     chapter.Title, null, cover.Series, cover.Author, cover.Rights);
                 WriteGuarded(
-                    chapter.Body,
+                    ReaderBody(chapter),
                     path,
                     chapterCover,
                     settings,
@@ -172,9 +172,19 @@ public static class BookPdfWriter
             }));
     }
 
-    /// <summary>Concatenates chapter bodies in order into one markdown document.</summary>
+    static IMarkdownDocument ReaderBody(ChapterDocument chapter) =>
+        CombineBodies([chapter]);
+
+    /// <summary>Concatenates reader chapters in order. Source files supply the filled info box.</summary>
     internal static IMarkdownDocument CombineBodies(IReadOnlyList<ChapterDocument> chapters)
     {
+        var paths = chapters
+            .Select(chapter => chapter.FilePath)
+            .Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            .ToArray();
+        if (paths.Length == chapters.Count && paths.Length > 0)
+            return MarkdownDocument.Parse(OmitAuthorNotes(BookPrintAssembler.AssembleReaderMarkdownFromFiles(paths)));
+
         var combined = new MarkdownDocument();
         foreach (var chapter in chapters)
             combined.With(chapter.Body);

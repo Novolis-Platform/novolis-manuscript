@@ -1,5 +1,6 @@
 using Novolis.Manuscript;
 using Novolis.Manuscript.Export.Pdf;
+using Novolis.Markup.Markdown;
 
 namespace Novolis.Manuscript.Unit;
 
@@ -132,6 +133,43 @@ public sealed class BookPdfWriterTests
             Directory.Delete(root, recursive: true);
             if (Directory.Exists(outDir))
                 Directory.Delete(outDir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task Combined_reader_fills_token_info_box_from_frontmatter()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"book-pdf-box-{Guid.NewGuid():N}");
+        var chapters = Path.Combine(root, "chapters");
+        Directory.CreateDirectory(chapters);
+        File.WriteAllText(Path.Combine(root, "book.yaml"), "title: Book One\n");
+        File.WriteAllText(Path.Combine(chapters, "002-the-appointment.md"), """
+            ---
+            date: "2495.226"
+            system: Talbert system
+            location: SunSpear Station
+            ---
+
+            # Chapter 2 - The Appointment
+
+            > [!date]
+            > [!system]
+            > [!location]
+
+            Getting to SunSpear was simple enough.
+            """);
+        try
+        {
+            var combined = BookPdfWriter.CombineBodies(BookDocument.Open(root).Chapters);
+            var quote = string.Join("\n", combined.OfType<IMarkdownQuote>().SelectMany(static q => q.Text));
+            await Assert.That(quote).Contains("2495.226");
+            await Assert.That(quote).Contains("Talbert system");
+            await Assert.That(quote).Contains("SunSpear Station");
+            await Assert.That(quote).DoesNotContain("[!date]");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
         }
     }
 
