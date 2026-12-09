@@ -28,7 +28,7 @@ public sealed class ManuscriptPrintSettings
     public float HeadingFontSize { get; set; } = 14f;
 
     /// <summary>Body font family.</summary>
-    public string BodyFontFamily { get; set; } = "Georgia";
+    public string BodyFontFamily { get; set; } = "Garamond Libre";
 
     /// <summary>Code font family.</summary>
     public string CodeFontFamily { get; set; } = "Courier New";
@@ -117,7 +117,7 @@ public sealed class ManuscriptPrintSettings
         MarginVerticalInches = 1f,
         BodyFontSize = 11f,
         HeadingFontSize = 16f,
-        BodyFontFamily = "Georgia",
+        BodyFontFamily = "Garamond Libre",
         CodeFontFamily = "Consolas",
         IncludeCover = true,
         IncludeToc = true,

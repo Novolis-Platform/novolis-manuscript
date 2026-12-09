@@ -57,7 +57,7 @@ internal static class ManuscriptDocumentEmitters
         }
         else
         {
-            sb.AppendLine("  <style>body{font-family:Georgia,serif;max-width:40rem;margin:2rem auto;line-height:1.45;padding:0 1rem}"
+            sb.AppendLine("  <style>body{font-family:'Garamond Libre',Garamond,Georgia,serif;max-width:40rem;margin:2rem auto;line-height:1.45;padding:0 1rem}"
                 + "blockquote.chapter-metadata{background:#f4f4f4;border:1px solid #999;padding:6px 10px;font-family:Consolas,monospace;font-size:0.85rem}</style>");
         }
 
