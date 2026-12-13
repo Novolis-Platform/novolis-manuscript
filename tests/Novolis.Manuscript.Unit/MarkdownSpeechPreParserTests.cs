@@ -66,7 +66,7 @@ public sealed class MarkdownSpeechPreParserTests
             ```
 
             ```text
-            text code
+            dispatch note
             ```
 
             ```mermaid
@@ -81,14 +81,14 @@ public sealed class MarkdownSpeechPreParserTests
 
         var normalized = MarkdownSpeechPreParser.Normalize(markdown);
 
+        await Assert.That(normalized).Contains("plaintext code");
+        await Assert.That(normalized).Contains("dispatch note");
         await Assert.That(normalized)
             .Contains("Code-block cannot be read.");
         await Assert.That(
                 normalized.Split("Code-block cannot be read.", StringSplitOptions.None).Length - 1)
-            .IsEqualTo(5);
+            .IsEqualTo(3);
         await Assert.That(normalized).DoesNotContain("plain code");
-        await Assert.That(normalized).DoesNotContain("plaintext code");
-        await Assert.That(normalized).DoesNotContain("text code");
         await Assert.That(normalized).DoesNotContain("flowchart");
         await Assert.That(normalized).DoesNotContain("tilde code");
     }

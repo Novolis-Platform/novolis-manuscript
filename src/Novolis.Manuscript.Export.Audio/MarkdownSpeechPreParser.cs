@@ -81,6 +81,8 @@ public static class MarkdownSpeechPreParser
         var blocks = new List<string>();
         var paragraph = new StringBuilder();
         string? fenceMarker = null;
+        string? fenceLanguage = null;
+        var fenceBody = new StringBuilder();
 
         void FlushParagraph(bool sentenceBoundary = false)
         {
@@ -105,8 +107,19 @@ public static class MarkdownSpeechPreParser
             {
                 if (IsFenceClose(trimmed, fenceMarker))
                 {
+                    var body = fenceBody.ToString().Trim();
+                    var document = DocumentFence.IsDocument(fenceLanguage);
                     fenceMarker = null;
-                    AddCodeBlock();
+                    fenceLanguage = null;
+                    fenceBody.Clear();
+                    if (document)
+                        AddBlock(blocks, Regex.Replace(body, @"\s+", " "));
+                    else
+                        AddCodeBlock();
+                }
+                else
+                {
+                    fenceBody.AppendLine(raw);
                 }
 
                 continue;
@@ -117,6 +130,8 @@ public static class MarkdownSpeechPreParser
             {
                 FlushParagraph(sentenceBoundary: true);
                 fenceMarker = fence.Groups["marker"].Value;
+                fenceLanguage = fence.Groups["language"].Value;
+                fenceBody.Clear();
                 continue;
             }
 

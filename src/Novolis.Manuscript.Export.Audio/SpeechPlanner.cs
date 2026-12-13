@@ -91,6 +91,12 @@ public static class SpeechPlanner
                         "Quote. " + RenderInlineMarkdown(string.Join(' ', quote.Text)));
                     break;
                 case IMarkdownCodeBlock code:
+                    if (DocumentFence.IsDocument(code.Language))
+                    {
+                        AddBlock(blocks, CleanSpeechText(code.Code));
+                        break;
+                    }
+
                     var language = string.IsNullOrWhiteSpace(code.Language)
                         ? string.Empty
                         : $" {RenderInlineMarkdown(code.Language)}";

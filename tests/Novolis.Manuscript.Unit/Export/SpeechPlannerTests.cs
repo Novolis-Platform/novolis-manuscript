@@ -81,4 +81,27 @@ public sealed class SpeechPlannerTests
         await Assert.That(normalized).DoesNotContain("https://example.com");
         await Assert.That(normalized).DoesNotContain("```");
     }
+
+    [Test]
+    public async Task Normalize_reads_a_plaintext_document_and_still_labels_source()
+    {
+        var md = """
+            He unfolded the slip.
+
+            ```plaintext
+            FROM: Port Authority
+            Slip 14 until 18:00.
+            ```
+
+            ```csharp
+            var value = 1;
+            ```
+            """;
+
+        var normalized = SpeechPlanner.Normalize(md, keepTitle: false);
+
+        await Assert.That(normalized).Contains("FROM: Port Authority Slip 14 until 18:00.");
+        await Assert.That(normalized).DoesNotContain("Code block plaintext");
+        await Assert.That(normalized).Contains("Code block csharp. var value = 1;");
+    }
 }
