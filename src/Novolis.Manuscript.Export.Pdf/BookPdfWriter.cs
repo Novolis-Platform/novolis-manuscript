@@ -183,7 +183,7 @@ public static class BookPdfWriter
             .Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path))
             .ToArray();
         if (paths.Length == chapters.Count && paths.Length > 0)
-            return MarkdownDocument.Parse(OmitAuthorNotes(BookPrintAssembler.AssembleReaderMarkdownFromFiles(paths)));
+            return MarkdownDocument.Parse(OmitAuthorNotes(BookPrintAssembler.AssembleReaderMarkdownFromFiles(paths, resolveImagePaths: true)));
 
         return CombineBodies(chapters);
     }

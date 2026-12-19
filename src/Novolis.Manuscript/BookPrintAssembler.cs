@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Novolis.Manuscript;
 
@@ -104,9 +105,12 @@ public static class BookPrintAssembler
     public static string AssembleReaderMarkdownFromFiles(
         IEnumerable<string> chapterPaths,
         bool authorMode = false,
-        bool includePublicDateline = true)
+        bool includePublicDateline = true,
+        bool resolveImagePaths = false)
     {
         var views = FromChapterFiles(chapterPaths);
+        if (resolveImagePaths)
+            views = views.Select(ResolveChapterImages).ToArray();
         var doc = new BookPrintDocument(
             "book",
             new BookPrintCover("book", null, null, null, null),
@@ -298,5 +302,36 @@ public static class BookPrintAssembler
         }
 
         return lines;
+    }
+
+    static readonly Regex MarkdownImage = new(
+        @"!\[(?<alt>[^\]]*)\]\((?<url>[^)]+)\)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    static ChapterPrintView ResolveChapterImages(ChapterPrintView chapter)
+    {
+        if (string.IsNullOrWhiteSpace(chapter.SourcePath) || string.IsNullOrWhiteSpace(chapter.BodyMarkdown))
+            return chapter;
+
+        var directory = Path.GetDirectoryName(chapter.SourcePath);
+        if (string.IsNullOrWhiteSpace(directory))
+            return chapter;
+
+        var body = MarkdownImage.Replace(chapter.BodyMarkdown, match =>
+        {
+            var url = match.Groups["url"].Value.Trim().Trim('<', '>');
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+                || Path.IsPathRooted(url))
+                return match.Value;
+
+            var full = Path.GetFullPath(Path.Combine(directory, url.Replace('/', Path.DirectorySeparatorChar)));
+            if (!File.Exists(full))
+                return match.Value;
+
+            return $"![{match.Groups["alt"].Value}]({full.Replace('\\', '/')})";
+        });
+        return chapter with { BodyMarkdown = body };
     }
 }
