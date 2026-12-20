@@ -93,7 +93,16 @@ public sealed class ReferencePointerCatalogTests
 
                 # SunSpear Station
                 """);
-            Write(root, "places/ships/calypso/bridge.md", """
+            Write(root, "ships/calypso/ship-calypso.md", """
+                ---
+                kind: location
+                name: Calypso
+                aliases: ["Calypso"]
+                ---
+
+                # Calypso
+                """);
+            Write(root, "ships/calypso/rooms/bridge.md", """
                 ---
                 kind: location
                 place: compartment
@@ -159,7 +168,7 @@ public sealed class ReferencePointerCatalogTests
         var root = Path.Combine(parent, "References");
         try
         {
-            Write(root, "places/ships/calypso.md", """
+            Write(root, "ships/calypso/ship-calypso.md", """
                 ---
                 kind: location
                 name: Calypso
@@ -167,7 +176,7 @@ public sealed class ReferencePointerCatalogTests
 
                 # Calypso
                 """);
-            Write(root, "places/ships/calypso/bridge.md", """
+            Write(root, "ships/calypso/rooms/bridge.md", """
                 ---
                 kind: location
                 place: compartment

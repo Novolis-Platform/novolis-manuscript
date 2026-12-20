@@ -147,6 +147,36 @@ public sealed class ReferencePointerCatalog
         IndexKind(Path.Combine(root, "places", "worlds"), ReferencePointerKind.Location, shipPaths: false, skipFlythrough: false);
         IndexKind(Path.Combine(root, "places", "sites"), ReferencePointerKind.Location, shipPaths: false, skipFlythrough: false);
         IndexKind(Path.Combine(root, "places", "ships"), ReferencePointerKind.Location, shipPaths: true, skipFlythrough: false);
+        IndexShipLocations(Path.Combine(root, "ships"));
+    }
+
+    void IndexShipLocations(string shipsRoot)
+    {
+        if (!Directory.Exists(shipsRoot))
+            return;
+
+        foreach (var path in Directory.GetFiles(shipsRoot, "*.md", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            if (Skip(path, skipFlythrough: false) || !IsShipLocationPage(path))
+                continue;
+            var page = ReadPage(path, shipsRoot, ReferencePointerKind.Location, shipPaths: true);
+            if (page is null)
+                continue;
+            Remember(page);
+        }
+    }
+
+    static bool IsShipLocationPage(string path)
+    {
+        var parts = path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (parts.Any(part => part.Equals("rooms", StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        var text = File.ReadAllText(path);
+        var (yaml, _) = SplitHeading(text);
+        var fields = ParseFields(yaml);
+        return string.Equals(fields.Kind, "location", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fields.Place, "compartment", StringComparison.OrdinalIgnoreCase);
     }
 
     void IndexKind(string directory, ReferencePointerKind kind, bool shipPaths, bool skipFlythrough)
@@ -288,7 +318,7 @@ public sealed class ReferencePointerCatalog
             var slash = relative.Replace('\\', '/');
             if (slash.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
                 slash = slash[..^3];
-            slug = slash;
+            slug = slash.Replace("/rooms/", "/", StringComparison.OrdinalIgnoreCase);
         }
 
         var name = fields.Name ?? heading ?? Words(stem);

@@ -164,6 +164,7 @@ public sealed class ExportPdfRichCoverageTests
                 Path.Combine(refs, "technology", "ai", "law-and-policy", "tiers.md"),
                 "# Tiers\n\n# Later section\n\nPolicy notes.\n");
             File.WriteAllText(Path.Combine(refs, "species-redirect.md"), "# Redirect: Elsewhere\n\nSee elsewhere.\n");
+            File.WriteAllText(Path.Combine(refs, "technology", "technology.md"), "# Technology index\n\nHub.\n");
             File.WriteAllText(Path.Combine(refs, "root-note.md"), "# Root\n\n# Root detail\n\nBody.\n");
 
             var paths = ReferenceManualExporter.Export(
@@ -185,6 +186,8 @@ public sealed class ExportPdfRichCoverageTests
             await Assert.That(md).Contains("###### Scope");
             await Assert.That(md).Contains("###### Domestic");
             await Assert.That(md).Contains("# Technology");
+            await Assert.That(md.Replace("\r\n", "\n").IndexOf("## Technology index", StringComparison.Ordinal))
+                .IsLessThan(md.Replace("\r\n", "\n").IndexOf("## AI", StringComparison.Ordinal));
             await Assert.That(md).Contains("## AI");
             await Assert.That(md).Contains("### Law and Policy");
             await Assert.That(md).Contains("#### Tiers");

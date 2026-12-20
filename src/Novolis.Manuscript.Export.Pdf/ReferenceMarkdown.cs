@@ -11,7 +11,7 @@ static class ReferenceMarkdown
         var chapters = new List<ChapterDocument>();
         var prevRelParts = new List<string>();
         var order = 0;
-        foreach (var file in files)
+        foreach (var file in SortArticles(files, contentRoot))
         {
             if (!IsArticle(file, contentRoot) || IsRedirectStub(file))
                 continue;
@@ -51,6 +51,26 @@ static class ReferenceMarkdown
         }
 
         return chapters;
+    }
+
+    public static IEnumerable<string> SortArticles(IEnumerable<string> files, string contentRoot) =>
+        files.OrderBy(file => ArticleSortKey(file, contentRoot), StringComparer.OrdinalIgnoreCase);
+
+    static string ArticleSortKey(string file, string contentRoot)
+    {
+        var relative = Path.GetRelativePath(contentRoot, file).Replace('\\', '/');
+        var parts = relative.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            return relative;
+
+        var folder = parts.Length == 1 ? "" : parts[^2];
+        var stem = Path.GetFileNameWithoutExtension(parts[^1]);
+        var hub = folder.Length > 0
+            && (stem.Equals(folder, StringComparison.OrdinalIgnoreCase)
+                || stem.Equals("ship-" + folder, StringComparison.OrdinalIgnoreCase));
+        if (hub)
+            parts[^1] = "\u0001" + parts[^1];
+        return string.Join('/', parts);
     }
 
     public static bool IsArticle(string file, string contentRoot)
