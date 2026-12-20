@@ -151,12 +151,20 @@ public sealed class ExportPdfRichCoverageTests
             Directory.CreateDirectory(Path.Combine(refs, "ships"));
             Directory.CreateDirectory(Path.Combine(refs, "history", "deep"));
             Directory.CreateDirectory(Path.Combine(refs, "politics", "factions", "confederation", "law"));
+            Directory.CreateDirectory(Path.Combine(refs, "places", "ships", "calypso"));
+            Directory.CreateDirectory(Path.Combine(refs, "technology", "ai", "law-and-policy"));
             File.WriteAllText(Path.Combine(refs, "ships", "calypso.md"), "# Calypso\n\nShip notes.\n");
-            File.WriteAllText(Path.Combine(refs, "history", "deep", "timeline.md"), "# Timeline\n\n- event\n");
+            File.WriteAllText(Path.Combine(refs, "history", "deep", "timeline.md"), "# Timeline\n\n## Event\n\n- event\n");
+            File.WriteAllText(Path.Combine(refs, "places", "ships", "calypso.md"), "# Calypso\n\nPlace hub.\n");
+            File.WriteAllText(Path.Combine(refs, "places", "ships", "calypso", "bridge.md"), "# Bridge\n\n## Stations\n\nBridge notes.\n");
             File.WriteAllText(
                 Path.Combine(refs, "politics", "factions", "confederation", "law", "guardianship.md"),
                 "# Guardianship\n\n## Scope\n\n### Domestic\n\nLaw notes.\n");
-            File.WriteAllText(Path.Combine(refs, "root-note.md"), "# Root\n\nBody.\n");
+            File.WriteAllText(
+                Path.Combine(refs, "technology", "ai", "law-and-policy", "tiers.md"),
+                "# Tiers\n\n# Later section\n\nPolicy notes.\n");
+            File.WriteAllText(Path.Combine(refs, "species-redirect.md"), "# Redirect: Elsewhere\n\nSee elsewhere.\n");
+            File.WriteAllText(Path.Combine(refs, "root-note.md"), "# Root\n\n# Root detail\n\nBody.\n");
 
             var paths = ReferenceManualExporter.Export(
                 refs,
@@ -170,9 +178,20 @@ public sealed class ExportPdfRichCoverageTests
             await Assert.That(md).Contains("## Deep");
             await Assert.That(md).Contains("### Timeline");
             await Assert.That(md).Contains("## Calypso");
+            await Assert.That(md).Contains("### Calypso");
+            await Assert.That(md).Contains("#### Bridge");
+            await Assert.That(md.Replace("\r\n", "\n").Split('\n').Count(static line => line == "### Calypso")).IsEqualTo(1);
             await Assert.That(md).Contains("##### Guardianship");
             await Assert.That(md).Contains("###### Scope");
             await Assert.That(md).Contains("###### Domestic");
+            await Assert.That(md).Contains("# Technology");
+            await Assert.That(md).Contains("## AI");
+            await Assert.That(md).Contains("### Law and Policy");
+            await Assert.That(md).Contains("#### Tiers");
+            await Assert.That(md).Contains("##### Later section");
+            await Assert.That(md).Contains("# Root");
+            await Assert.That(md).Contains("## Root detail");
+            await Assert.That(md).DoesNotContain("Redirect:");
             await Assert.That(md.Replace("\r\n", "\n").Split('\n')).DoesNotContain("# Calypso");
             await Assert.That(File.Exists(paths.HtmlPath)).IsTrue();
             await Assert.That(File.Exists(paths.PdfPath)).IsTrue();
