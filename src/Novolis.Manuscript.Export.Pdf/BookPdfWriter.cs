@@ -80,7 +80,7 @@ public static class BookPdfWriter
         return new BookPdfPaths(combinedPath, chaptersDir, chapterPaths);
     }
 
-    /// <summary>Writes a combined reference PDF from ordered markdown documents (folder titles as H1).</summary>
+    /// <summary>Writes a combined reference PDF from ordered markdown documents (folder titles nested by depth).</summary>
     public static string WriteCombined(
         IReadOnlyList<ChapterDocument> chapters,
         string title,

@@ -23,7 +23,7 @@ public static class ManuscriptBookPdfExporter
     }
 
     /// <summary>
-    /// Exports a reference set to a PDF file. Folder titles become level-1 headings so layout fills contents.
+    /// Exports a reference set to a PDF file. Folder titles become nested headings so the outline follows the article tree.
     /// </summary>
     public static void ExportReferenceSet(
         ReferenceSetInfo referenceSet,

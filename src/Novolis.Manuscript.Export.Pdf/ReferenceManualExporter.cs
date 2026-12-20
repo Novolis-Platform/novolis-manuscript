@@ -37,6 +37,7 @@ public static class ReferenceManualExporter
             throw new DirectoryNotFoundException($"References directory not found: {referencesDirectory}");
 
         var files = Directory.GetFiles(referencesDirectory, "*.md", SearchOption.AllDirectories)
+            .Where(file => ReferenceMarkdown.IsArticle(file, referencesDirectory))
             .OrderBy(f => Path.GetRelativePath(referencesDirectory, f), StringComparer.Ordinal)
             .ToList();
         if (files.Count == 0)

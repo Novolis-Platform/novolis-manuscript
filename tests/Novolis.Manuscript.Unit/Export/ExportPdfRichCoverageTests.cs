@@ -161,10 +161,15 @@ public sealed class ExportPdfRichCoverageTests
                 "Reference Manual",
                 coverSubtitle: "Demo Cycle");
             var md = await File.ReadAllTextAsync(paths.MarkdownPath);
-            await Assert.That(md).Contains("Ships");
-            await Assert.That(md).Contains("History");
-            await Assert.That(md).Contains("Calypso");
+            await Assert.That(md).Contains("# Ships");
+            await Assert.That(md).Contains("# History");
+            await Assert.That(md).Contains("## Deep");
+            await Assert.That(md).Contains("### Timeline");
+            await Assert.That(md).Contains("## Calypso");
+            await Assert.That(md.Replace("\r\n", "\n").Split('\n')).DoesNotContain("# Calypso");
             await Assert.That(File.Exists(paths.PdfPath)).IsTrue();
+            var pdf = await File.ReadAllBytesAsync(paths.PdfPath);
+            await Assert.That(System.Text.Encoding.Latin1.GetString(pdf)).Contains("/Parent");
             await Assert.That(new FileInfo(paths.PdfPath).Length).IsGreaterThan(100);
 
             var set = new ReferenceSetInfo(
