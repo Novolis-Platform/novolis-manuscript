@@ -150,8 +150,12 @@ public sealed class ExportPdfRichCoverageTests
         {
             Directory.CreateDirectory(Path.Combine(refs, "ships"));
             Directory.CreateDirectory(Path.Combine(refs, "history", "deep"));
+            Directory.CreateDirectory(Path.Combine(refs, "politics", "factions", "confederation", "law"));
             File.WriteAllText(Path.Combine(refs, "ships", "calypso.md"), "# Calypso\n\nShip notes.\n");
             File.WriteAllText(Path.Combine(refs, "history", "deep", "timeline.md"), "# Timeline\n\n- event\n");
+            File.WriteAllText(
+                Path.Combine(refs, "politics", "factions", "confederation", "law", "guardianship.md"),
+                "# Guardianship\n\n## Scope\n\n### Domestic\n\nLaw notes.\n");
             File.WriteAllText(Path.Combine(refs, "root-note.md"), "# Root\n\nBody.\n");
 
             var paths = ReferenceManualExporter.Export(
@@ -166,7 +170,11 @@ public sealed class ExportPdfRichCoverageTests
             await Assert.That(md).Contains("## Deep");
             await Assert.That(md).Contains("### Timeline");
             await Assert.That(md).Contains("## Calypso");
+            await Assert.That(md).Contains("##### Guardianship");
+            await Assert.That(md).Contains("###### Scope");
+            await Assert.That(md).Contains("###### Domestic");
             await Assert.That(md.Replace("\r\n", "\n").Split('\n')).DoesNotContain("# Calypso");
+            await Assert.That(File.Exists(paths.HtmlPath)).IsTrue();
             await Assert.That(File.Exists(paths.PdfPath)).IsTrue();
             var pdf = await File.ReadAllBytesAsync(paths.PdfPath);
             await Assert.That(System.Text.Encoding.Latin1.GetString(pdf)).Contains("/Parent");

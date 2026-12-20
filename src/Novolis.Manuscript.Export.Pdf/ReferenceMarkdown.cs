@@ -29,7 +29,7 @@ static class ReferenceMarkdown
 
             var body = new MarkdownDocument();
             for (var i = diverge; i < parts.Count; i++)
-                body.With(new MarkdownHeader(ToTitleCaseWords(parts[i]), i + 1));
+                body.With(new MarkdownHeader(ToTitleCaseWords(parts[i]), System.Math.Min(i + 1, 6)));
 
             prevRelParts = [.. parts];
             if (File.Exists(file))
@@ -83,7 +83,7 @@ static class ReferenceMarkdown
         foreach (var section in parsed)
         {
             if (section is IMarkdownHeader header)
-                demoted.With(new MarkdownHeader(header.Text, header.Level + folderDepth));
+                demoted.With(new MarkdownHeader(header.Text, System.Math.Min(header.Level + folderDepth, 6)));
             else
                 demoted.With(section);
         }
