@@ -217,6 +217,15 @@ public sealed class ReferencePointerCatalogTests
 
                 # Habitat Alpha
                 """);
+            Write(root, "ships/named/earth-fleet-battlecruiser.md", """
+                ---
+                kind: location
+                name: Earth Fleet battlecruiser
+                aliases: ["Earth Fleet battlecruiser"]
+                ---
+
+                # Earth Fleet battlecruiser
+                """);
 
             var catalog = ReferencePointerCatalog.Load([root]);
             var bound = catalog.Bind(new ManuscriptChapterMetadata { Location = "Calypso, bridge" }, infoBox: null, writeStubs: false);
@@ -233,7 +242,11 @@ public sealed class ReferencePointerCatalogTests
             await Assert.That(nested.References.Single().FilePath).Contains("ship-calypso.md");
             await Assert.That(catalog.Label(ReferencePointerKind.Location, "Calypso Galley")).IsEqualTo("Calypso");
             await Assert.That(catalog.Label(ReferencePointerKind.Location, "Habitat Alpha exclusion zone")).IsEqualTo("Habitat Alpha");
-            await Assert.That(catalog.TryGetPage(ReferencePointerKind.Location, "Earth Fleet battlecruiser, bridge", out _)).IsFalse();
+            await Assert.That(catalog.Label(ReferencePointerKind.Location, "Earth Fleet battlecruiser, bridge")).IsEqualTo("Earth Fleet battlecruiser");
+            await Assert.That(catalog.TryGetPage(ReferencePointerKind.Location, "Earth Fleet battlecruiser, bridge", out var battlecruiser)).IsTrue();
+            await Assert.That(battlecruiser!.FilePath).Contains("earth-fleet-battlecruiser.md");
+            await Assert.That(battlecruiser.FilePath).DoesNotContain("earth.md");
+            await Assert.That(battlecruiser.FilePath).DoesNotContain("ship-calypso.md");
         }
         finally
         {
@@ -410,11 +423,23 @@ public sealed class ReferencePointerCatalogTests
             {
                 if (!clause.Contains("Earth Fleet", StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (catalog.TryGetPage(ReferencePointerKind.Location, clause, out var stolen)
-                    && stolen is not null
-                    && (stolen.FilePath.Contains("earth.md", StringComparison.OrdinalIgnoreCase)
-                        || stolen.FilePath.Contains("ship-calypso.md", StringComparison.OrdinalIgnoreCase)))
-                    misses.Add($"{Path.GetFileName(file)} Earth Fleet location resolved to {stolen.FilePath}");
+                if (!catalog.TryGetPage(ReferencePointerKind.Location, clause, out var fleet)
+                    || fleet is null)
+                {
+                    misses.Add($"{Path.GetFileName(file)} Earth Fleet location did not resolve");
+                    continue;
+                }
+
+                if (fleet.FilePath.Contains("earth.md", StringComparison.OrdinalIgnoreCase)
+                    || fleet.FilePath.Contains("ship-calypso.md", StringComparison.OrdinalIgnoreCase)
+                    || fleet.FilePath.Contains($"{Path.DirectorySeparatorChar}rooms{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+                    misses.Add($"{Path.GetFileName(file)} Earth Fleet location resolved to {fleet.FilePath}");
+                if (clause.Contains("battlecruiser", StringComparison.OrdinalIgnoreCase)
+                    && !fleet.FilePath.Contains("earth-fleet-battlecruiser.md", StringComparison.OrdinalIgnoreCase))
+                    misses.Add($"{Path.GetFileName(file)} battlecruiser location resolved to {fleet.FilePath}");
+                if (clause.Contains("frigate 1791", StringComparison.OrdinalIgnoreCase)
+                    && !fleet.FilePath.Contains("earth-fleet-frigate-1791.md", StringComparison.OrdinalIgnoreCase))
+                    misses.Add($"{Path.GetFileName(file)} frigate location resolved to {fleet.FilePath}");
             }
 
             foreach (var clause in ReferencePointerCatalog.LocationPointers(read.Meta.Location))
