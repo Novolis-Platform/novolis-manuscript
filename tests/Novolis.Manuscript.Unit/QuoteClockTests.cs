@@ -131,10 +131,10 @@ public sealed class QuoteClockTests
         await Assert.That(lines.Count).IsEqualTo(3);
         await Assert.That(lines[0]).IsEqualTo("2495.236");
         await Assert.That(lines[1]).IsEqualTo("Talbert system");
-        await Assert.That(lines[2]).IsEqualTo("Calypso, bridge");
+        await Assert.That(lines[2]).IsEqualTo("Calypso");
         await Assert.That(bound.Notes.Any(note => note.Contains("f99210", StringComparison.Ordinal))).IsFalse();
         await Assert.That(Resolved(bound, ReferencePointerKind.System, "f99210")).EndsWith("f99210.md");
-        await Assert.That(bound.References.Any(item => item.Kind == ReferencePointerKind.Location && item.Resolved)).IsFalse();
+        await Assert.That(Resolved(bound, ReferencePointerKind.Location, "Calypso, bridge")).EndsWith("ship-calypso.md");
         await Assert.That(Resolved(bound, ReferencePointerKind.Character, "james-simmons")).EndsWith("james-simmons.md");
         await Assert.That(Resolved(bound, ReferencePointerKind.Character, "mira")).EndsWith("mira.md");
 

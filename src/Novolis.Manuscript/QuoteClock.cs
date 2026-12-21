@@ -96,7 +96,7 @@ public static class QuoteClock
         "date" => Blank(meta.Date),
         "time" => Blank(meta.Time),
         "system" => Speak(ReferencePointerKind.System, meta.System, names),
-        "location" or "locations" or "loc" => Speak(ReferencePointerKind.Location, meta.Location, names),
+        "location" or "locations" or "loc" => SpeakLocation(meta.Location, names),
         "en-route" or "enroute" => Route(meta.EnRoute, names),
         _ => null,
     };
@@ -112,6 +112,18 @@ public static class QuoteClock
         if (names is null)
             return raw!.Trim();
         return string.Join(", ", tokens.Select(token => Name(names, kind, token)));
+    }
+
+    static string? SpeakLocation(
+        string? raw,
+        Func<ReferencePointerKind, string, string?>? names)
+    {
+        var tokens = ReferencePointerCatalog.LocationPointers(raw);
+        if (tokens.Count == 0)
+            return null;
+        if (names is null)
+            return raw!.Trim();
+        return string.Join(", ", tokens.Select(token => Name(names, ReferencePointerKind.Location, token)));
     }
 
     static string? Route(string? raw, Func<ReferencePointerKind, string, string?>? names)

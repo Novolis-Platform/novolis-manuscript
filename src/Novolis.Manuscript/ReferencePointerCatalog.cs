@@ -6,6 +6,7 @@ namespace Novolis.Manuscript;
 /// <summary>
 /// Resolves chapter frontmatter to reference files.
 /// A system matches only star-system pages. A location never matches a star.
+/// A location pointer stops at the ship, station, world, or site. Rooms and scene detail stay in the prose.
 /// The info box is never written back. A handwritten place line is not required to match a page name.
 /// </summary>
 public sealed class ReferencePointerCatalog
@@ -127,7 +128,7 @@ public sealed class ReferencePointerCatalog
             references.Add(Resolve(ReferencePointerKind.Character, token, writeStubs, notes));
         foreach (var token in LocationTokens(meta.System))
             references.Add(Resolve(ReferencePointerKind.System, token, writeStubs: false, notes));
-        foreach (var token in LocationTokens(meta.Location))
+        foreach (var token in LocationPointers(meta.Location))
             references.Add(Resolve(ReferencePointerKind.Location, token, writeStubs, notes));
         foreach (var token in RouteTokens(meta.EnRoute))
             references.Add(Resolve(ReferencePointerKind.System, token, writeStubs: false, notes));
@@ -196,7 +197,7 @@ public sealed class ReferencePointerCatalog
 
     /// <summary>
     /// A compartment is spoken as the ship name, then the room: "Calypso, bridge".
-    /// The page stores that as a parent slug plus a room name.
+    /// The pointer still resolves to the ship. The room page stays a reference article.
     /// </summary>
     void LinkSpokenPlaces()
     {
@@ -206,7 +207,9 @@ public sealed class ReferencePointerCatalog
                 continue;
             if (!_locations.TryGetValue(page.Parent, out var parent))
                 continue;
-            TryAdd(_locations, parent.Name + ", " + page.Name, page);
+            var owner = Coarsen(parent);
+            TryAdd(_locations, parent.Name + ", " + page.Name, owner);
+            TryAdd(_locations, owner.Name + ", " + page.Name, owner);
         }
     }
 
@@ -288,11 +291,166 @@ public sealed class ReferencePointerCatalog
 
     ReferencePage? Find(ReferencePointerKind kind, string token)
     {
-        var map = Map(kind);
-        if (map.TryGetValue(token.Trim(), out var page))
-            return page;
-        return null;
+        var trimmed = token.Trim();
+        if (kind != ReferencePointerKind.Location)
+            return Map(kind).TryGetValue(trimmed, out var exact) ? exact : null;
+        return FindLocation(trimmed);
     }
+
+    ReferencePage? FindLocation(string token)
+    {
+        foreach (var clause in LocationPointers(token))
+        {
+            var page = FindLocationClause(clause);
+            if (page is not null)
+                return page;
+        }
+
+        return FindLocationClause(token);
+    }
+
+    ReferencePage? FindLocationClause(string clause)
+    {
+        var parts = clause.Split([',', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0)
+            parts = [clause];
+
+        var sawNamedPlace = false;
+        foreach (var part in parts)
+        {
+            foreach (var candidate in PartCandidates(part))
+            {
+                if (!_locations.TryGetValue(candidate, out var page))
+                    continue;
+                if (!IsCompartment(page))
+                    return page;
+                if (!sawNamedPlace)
+                    return Coarsen(page);
+            }
+
+            var prefixed = PrefixCoarse(part);
+            if (prefixed is not null)
+                return prefixed;
+            if (!IsBareRoom(part))
+                sawNamedPlace = true;
+        }
+
+        return PrefixCoarse(clause);
+    }
+
+    bool IsBareRoom(string part)
+    {
+        foreach (var candidate in PartCandidates(part))
+        {
+            if (_locations.TryGetValue(candidate, out var page) && IsCompartment(page))
+                return true;
+        }
+
+        return false;
+    }
+
+    static IEnumerable<string> PartCandidates(string part)
+    {
+        yield return part;
+        var stripped = StripLeadingThe(part);
+        if (!stripped.Equals(part, StringComparison.OrdinalIgnoreCase))
+            yield return stripped;
+    }
+
+    ReferencePage Coarsen(ReferencePage page)
+    {
+        if (!IsCompartment(page) || string.IsNullOrWhiteSpace(page.Parent))
+            return page;
+        if (_locations.TryGetValue(page.Parent, out var parent) && !IsCompartment(parent))
+            return parent;
+        return page;
+    }
+
+    static bool IsCompartment(ReferencePage page) =>
+        string.Equals(page.Place, "compartment", StringComparison.OrdinalIgnoreCase)
+        || page.FilePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(part => part.Equals("rooms", StringComparison.OrdinalIgnoreCase));
+
+    ReferencePage? PrefixCoarse(string clause)
+    {
+        ReferencePage? best = null;
+        var bestLength = 0;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var page in _locations.Values)
+        {
+            var owner = Coarsen(page);
+            if (IsCompartment(owner) || !seen.Add(owner.FilePath))
+                continue;
+            foreach (var name in Names(owner))
+            {
+                if (name.Length <= bestLength || !HasPlacePrefix(clause, name))
+                    continue;
+                var rest = clause[name.Length..].Trim(' ', ',', ';', '/');
+                if (rest.Length > 0 && !RemainderFits(owner, rest))
+                    continue;
+                best = owner;
+                bestLength = name.Length;
+            }
+        }
+
+        return best;
+    }
+
+    bool RemainderFits(ReferencePage owner, string rest) =>
+        IsOwnedRoom(owner, rest) || StartsWithOwnedRoom(owner, rest) || IsSceneDetail(rest);
+
+    bool IsOwnedRoom(ReferencePage owner, string rest)
+    {
+        foreach (var candidate in PartCandidates(rest))
+        {
+            if (_locations.TryGetValue(candidate, out var page)
+                && IsCompartment(page)
+                && Coarsen(page).FilePath.Equals(owner.FilePath, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    bool StartsWithOwnedRoom(ReferencePage owner, string rest)
+    {
+        foreach (var page in _locations.Values)
+        {
+            if (!IsCompartment(page) || !Coarsen(page).FilePath.Equals(owner.FilePath, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (HasPlacePrefix(rest, page.Name))
+                return true;
+        }
+
+        return false;
+    }
+
+    static bool IsSceneDetail(string rest) =>
+        rest.Length > 0 && rest.All(ch => !char.IsUpper(ch));
+
+    static IEnumerable<string> Names(ReferencePage page)
+    {
+        yield return page.Name;
+        yield return page.Slug;
+        var stem = Path.GetFileNameWithoutExtension(page.FilePath);
+        if (!string.IsNullOrWhiteSpace(stem))
+            yield return stem;
+        foreach (var alias in page.Aliases)
+            yield return alias;
+    }
+
+    static bool HasPlacePrefix(string clause, string name)
+    {
+        if (clause.Length < name.Length || !clause.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (clause.Length == name.Length)
+            return true;
+        var next = clause[name.Length];
+        return next is ' ' or ',' or ';' or '/';
+    }
+
+    static string StripLeadingThe(string value) =>
+        value.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? value[4..].Trim() : value;
 
     Dictionary<string, ReferencePage> Map(ReferencePointerKind kind) => kind switch
     {
@@ -440,6 +598,27 @@ public sealed class ReferencePointerCatalog
     /// <summary>Location and system pointers. A comma inside a spoken path stays one pointer.</summary>
     public static IReadOnlyList<string> PlacePointers(string? raw) => LocationTokens(raw);
 
+    /// <summary>
+    /// Location clauses. Transit prefixes drop out. Each remaining clause resolves to a ship, station, world, or site.
+    /// </summary>
+    public static IReadOnlyList<string> LocationPointers(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return [];
+        var whole = raw.Trim();
+        if (IsSlug(whole))
+            return [whole];
+
+        var clauses = new List<string>();
+        foreach (var part in whole.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!IsTransitClause(part))
+                clauses.Add(part);
+        }
+
+        return clauses.Count > 0 ? clauses : [whole];
+    }
+
     /// <summary>En-route pointers. Each comma-separated slug is one star, in order.</summary>
     public static IReadOnlyList<string> RoutePointers(string? raw) => RouteTokens(raw);
 
@@ -474,6 +653,16 @@ public sealed class ReferencePointerCatalog
     }
 
     static bool IsSlug(string value) => SlugPattern.IsMatch(value);
+
+    static bool IsTransitClause(string value)
+    {
+        var text = value.Trim();
+        return text.Equals("in transit", StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith("in transit ", StringComparison.OrdinalIgnoreCase)
+            || text.Equals("en route", StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith("en route ", StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith("multi-system transit", StringComparison.OrdinalIgnoreCase);
+    }
 
     static string? ReferenceRoot(string container)
     {
